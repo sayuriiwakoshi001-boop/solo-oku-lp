@@ -1,0 +1,134 @@
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var SPIN = 1700;
+
+  /* 文字を1文字ずつ出す */
+  function type(el, text, speed, done){
+    clearInterval(el._t);
+    if (reduce){ el.textContent = text; done && done(); return; }
+    var i = 0; el.textContent = ''; el.classList.add('is-typing');
+    el._t = setInterval(function(){
+      el.textContent = text.slice(0, ++i);
+      if (i >= text.length){ clearInterval(el._t); el.classList.remove('is-typing'); done && done(); }
+    }, speed || 45);
+  }
+
+  /* 光の粒をはじけさせる */
+  function burst(host){
+    if (reduce) return;
+    for (var i = 0; i < 18; i++){
+      var s = document.createElement('i'); s.className = 'burst';
+      var a = Math.PI * 2 * i / 18, r = 90 + Math.random() * 90;
+      s.style.setProperty('--x', Math.cos(a) * r + 'px'); s.style.setProperty('--y', Math.sin(a) * r * .7 + 'px');
+      s.style.animationDelay = (Math.random() * .15) + 's';
+      host.appendChild(s); setTimeout(function(el){ el.remove(); }.bind(null, s), 1300);
+    }
+  }
+
+  /* チケットをくるくる回して出す */
+  function spin(card, host){
+    card.classList.remove('is-spin'); void card.offsetWidth; card.classList.add('is-spin');
+    setTimeout(function(){ burst(host); }, reduce ? 0 : SPIN - 500);
+  }
+
+  /* AI社員を仲間にしよう */
+  (function(){
+    var quest = document.getElementById('quest'); if (!quest) return;
+    var jobs = quest.querySelectorAll('.job'), mission = document.getElementById('qMission');
+    var hint = document.getElementById('qHint'), ai = document.getElementById('qAi');
+    var aiImg = document.getElementById('qAiImg'), aiRole = document.getElementById('qAiRole'), aiLine = document.getElementById('qAiLine');
+    var mates = document.getElementById('qMates'), count = document.getElementById('qCount'), get = document.getElementById('qGet');
+    var wrap = document.getElementById('gtWrap'), gt = document.getElementById('gt'), gtMates = document.getElementById('gtMates');
+    var section = document.getElementById('try');
+
+    /* 画面に入ったら、ミッションを打ち出す */
+    var seen = false;
+    new IntersectionObserver(function(es, io){
+      if (es[0].isIntersecting && !seen){ seen = true; type(mission, mission.dataset.text, 60); io.disconnect(); }
+    }, {threshold: .4}).observe(quest);
+
+    function picked(){ return [].filter.call(jobs, function(j){ return j.getAttribute('aria-pressed') === 'true'; }); }
+    function show(btn){
+      hint.hidden = true; ai.hidden = false;
+      aiImg.src = 'images/' + btn.dataset.img + '.webp'; aiImg.alt = btn.dataset.role + 'のシロ';
+      aiRole.textContent = btn.dataset.role;
+      ai.classList.remove('is-pop'); void ai.offsetWidth; ai.classList.add('is-pop');
+      type(aiLine, btn.dataset.line, 40);
+    }
+    function refresh(){
+      var on = picked();
+      count.textContent = on.length;
+      [].forEach.call(mates.children, function(li){
+        li.hidden = !on.some(function(j){ return j.dataset.k === li.dataset.k; });
+      });
+      get.disabled = !on.length;
+      if (!on.length){ ai.hidden = true; hint.hidden = false; }
+    }
+    jobs.forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var on = btn.getAttribute('aria-pressed') !== 'true';
+        btn.setAttribute('aria-pressed', on);
+        if (on) show(btn);
+        else { var rest = picked(); if (rest.length) show(rest[rest.length - 1]); }
+        refresh();
+      });
+    });
+
+    get.addEventListener('click', function(){
+      gtMates.innerHTML = '';
+      picked().forEach(function(j){
+        var li = document.createElement('li'), im = document.createElement('img');
+        im.src = 'images/' + j.dataset.img + '.webp'; im.alt = ''; im.width = 30; im.height = 30;
+        li.appendChild(im); li.appendChild(document.createTextNode(j.dataset.role)); gtMates.appendChild(li);
+      });
+      quest.hidden = true; wrap.hidden = false;
+      wrap.classList.remove('is-on'); void wrap.offsetWidth; wrap.classList.add('is-on');
+      wrap.querySelector('.gt-get').classList.add('is-on');
+      spin(gt, section);
+      if (section.getBoundingClientRect().top < 0) section.scrollIntoView({behavior: reduce ? 'auto' : 'smooth'});
+    });
+
+    document.getElementById('qReset').addEventListener('click', function(){
+      jobs.forEach(function(j){ j.setAttribute('aria-pressed', 'false'); });
+      refresh(); wrap.hidden = true; quest.hidden = false; jobs[0].focus({preventScroll:true});
+    });
+  })();
+
+  /* ワクワク：銀のロゴが画面に入ったら、光を走らせる */
+  var fx = document.querySelectorAll('.fx');
+  if (!reduce && 'IntersectionObserver' in window){
+    var fio = new IntersectionObserver(function(es){
+      es.forEach(function(e){ e.target.classList.toggle('is-in', e.isIntersecting); });
+    }, {threshold: .25});
+    fx.forEach(function(el){ fio.observe(el); });
+  }
+
+  /* ワクワク：次の講義までのカウントダウン（FVを過ぎたら出し、最後の申し込みでしまう） */
+  (function(){
+    var cd = document.getElementById('cd'); if (!cd) return;
+    var DAYS = [['DAY1', '2027-01-12T20:00:00+09:00'], ['DAY2', '2027-01-14T20:00:00+09:00'], ['DAY3', '2027-01-16T20:00:00+09:00']];
+    var L = document.getElementById('cdL'), D = document.getElementById('cdD'), H = document.getElementById('cdH'), M = document.getElementById('cdM'), S = document.getElementById('cdS');
+    var pad = function(n){ return (n < 10 ? '0' : '') + n; };
+    function tick(){
+      var now = Date.now(), next = null;
+      for (var i = 0; i < DAYS.length; i++){ if (new Date(DAYS[i][1]).getTime() > now){ next = DAYS[i]; break; } }
+      if (!next){ cd.remove(); clearInterval(t); return; }
+      var r = Math.floor((new Date(next[1]).getTime() - now) / 1000);
+      L.textContent = next[0] + ' 開講まで';
+      D.textContent = Math.floor(r / 86400); H.textContent = pad(Math.floor(r % 86400 / 3600)); M.textContent = pad(Math.floor(r % 3600 / 60)); S.textContent = pad(r % 60);
+    }
+    tick(); var t = setInterval(tick, 1000);
+    var past = false, atEnd = false;
+    function set(){ var on = past && !atEnd; cd.classList.toggle('is-on', on); cd.setAttribute('aria-hidden', !on); cd.querySelector('a').tabIndex = on ? 0 : -1; }
+    var fv = document.getElementById('p-01-fv'), ends = [document.getElementById('try'), document.getElementById('p-12-cta')], vis = {};
+    if (!('IntersectionObserver' in window)) return;
+    new IntersectionObserver(function(es){ past = !es[0].isIntersecting && es[0].boundingClientRect.top < 0; set(); }).observe(fv);
+    /* ゲームと最後の申し込みが見えている間は、申し込みボタンが2つ並ばないよう帯をしまう */
+    var eio = new IntersectionObserver(function(es){
+      es.forEach(function(e){ vis[e.target.id] = e.isIntersecting; });
+      atEnd = Object.keys(vis).some(function(k){ return vis[k]; }); set();
+    }, {threshold: .15});
+    ends.forEach(function(el){ eio.observe(el); });
+  })();
+
+})();
