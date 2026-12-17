@@ -262,3 +262,11 @@ h2{word-break:keep-all;overflow-wrap:anywhere;line-break:strict;text-wrap:balanc
 .mates{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .mates li{flex-direction:column;gap:3px;padding:6px 4px 7px;border-radius:12px;justify-content:center;font-size:clamp(11px,3.2vw,13px)}
 .mates img{width:34px;height:34px}
+
+/* ---------- カウントダウン：1行に並べ、ボタンは残りの幅いっぱい（文字は枠に合わせて最大） ---------- */
+.cd{container-type:inline-size;gap:10px;padding:6px 6px 6px 16px}
+.cd-t{flex:none;flex-direction:row;align-items:baseline;gap:2cqw;line-height:1}
+.cd-l{font-size:3.5cqw;letter-spacing:.02em}
+.cd-n{font-size:3.5cqw}
+.cd-n b{font-size:6.6cqw;margin:0}
+.cd-btn{flex:1;min-width:0;justify-content:center;min-height:max(44px,12cqw);padding:0 2cqw;font-size:4.6cqw;letter-spacing:.02em}
