@@ -120,7 +120,7 @@
     tick(); var t = setInterval(tick, 1000);
     var past = false, atEnd = false;
     function set(){ var on = past && !atEnd; cd.classList.toggle('is-on', on); cd.setAttribute('aria-hidden', !on); cd.querySelector('a').tabIndex = on ? 0 : -1; }
-    var fv = document.getElementById('p-01-fv'), ends = [document.getElementById('try'), document.getElementById('p-12-cta')], vis = {};
+    var fv = document.getElementById('p-01-fv'), ends = [document.getElementById('door'), document.getElementById('p-12-cta')].filter(Boolean), vis = {};
     if (!('IntersectionObserver' in window)) return;
     new IntersectionObserver(function(es){ past = !es[0].isIntersecting && es[0].boundingClientRect.top < 0; set(); }).observe(fv);
     /* ゲームと最後の申し込みが見えている間は、申し込みボタンが2つ並ばないよう帯をしまう */
@@ -131,4 +131,53 @@
     ends.forEach(function(el){ eio.observe(el); });
   })();
 
+})();
+
+/* v11 扉：スクロールに合わせて扉が開き、開ききるとAI社員たちが迎える */
+(function () {
+  var door = document.getElementById('door'); if (!door) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;   // 開いた状態のまま見せる
+  door.classList.add('js-door');
+  var stage = door.querySelector('.door-stage'), ticking = false;
+  function update() {
+    ticking = false;
+    var r = door.getBoundingClientRect(), span = r.height - window.innerHeight;
+    var p = Math.min(1, Math.max(0, -r.top / Math.max(1, span)));
+    var o = Math.min(1, Math.max(0, (p - .12) / .55));        // 0.12〜0.67 で扉が開く
+    o = o * o * (3 - 2 * o);
+    stage.style.setProperty('--o', o.toFixed(3));
+    door.classList.toggle('is-open', o > .82);
+  }
+  function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
+  window.addEventListener('scroll', onScroll, {passive: true});
+  window.addEventListener('resize', onScroll);
+  update();
+})();
+
+/* v21 特典の受け取りまで：シロはスクロールに合わせて、いま読んでいるステップの横へ移動する（時間ではなく位置で動く） */
+(function () {
+  var w = document.querySelector('.walker');
+  if (!w || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var part = w.parentElement, stops = [24.30, 41.61, 58.16, 75.17], ticking = false;
+  w.classList.add('js-walk');
+  var boxes = Array.prototype.slice.call(part.querySelectorAll('.glowbox'));
+  boxes.forEach(function (b) { b.classList.add('js-walk'); });
+  function update() {
+    ticking = false;
+    var r = part.getBoundingClientRect(), vh = window.innerHeight;
+    // ページの上端が画面の75%に来た時にSTEP1、下端が画面の65%に来た時にSTEP4（その間をスクロールに合わせて進む）
+    var p = (vh * .75 - r.top) / (vh * .10 + r.height);
+    p = Math.min(1, Math.max(0, p));
+    var top = stops[0] + (stops[stops.length - 1] - stops[0]) * p;
+    w.style.top = top.toFixed(2) + '%';
+    // シロがいるステップの枠だけを光らせる
+    var near = 0;
+    stops.forEach(function (v, i) { if (Math.abs(v - top) < Math.abs(stops[near] - top)) near = i; });
+    boxes.forEach(function (b, i) { b.classList.toggle('is-on', i === near); });
+    w.style.opacity = (r.bottom < 0 || r.top > vh) ? 0 : 1;
+  }
+  function req() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
+  window.addEventListener('scroll', req, { passive: true });
+  window.addEventListener('resize', req);
+  update();
 })();
