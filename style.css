@@ -365,3 +365,13 @@ svg.comet{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .fx.is-in .walker.js-walk{animation:none;transition:top .35s cubic-bezier(.2,.7,.3,1),opacity .3s}
 .fx.is-in .glowbox.js-walk{animation:none;opacity:0;transition:opacity .4s}
 .fx.is-in .glowbox.js-walk.is-on{opacity:1}
+
+/* 学ぶこと：光の流れに乗って動くシロ（足もとを光の道に合わせる） */
+svg.rpath{position:absolute;width:0;height:0;overflow:hidden}
+.part .rider{position:absolute;width:11.7%;height:auto;transform:translate(-50%,-90%);pointer-events:none;z-index:2;
+  filter:drop-shadow(0 0 10px rgba(255,200,110,.55));transition:opacity .25s}
+.part .rider.flip{transform:translate(-50%,-90%) scaleX(-1)}
+.part .rider.hide{opacity:0}
+.part .rider.bob{animation:riderbob .9s ease-in-out infinite}
+@keyframes riderbob{0%,100%{margin-top:0}50%{margin-top:-1.2%}}
+@media (prefers-reduced-motion:reduce){.rider.bob{animation:none}}

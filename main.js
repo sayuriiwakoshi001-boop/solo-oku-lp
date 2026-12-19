@@ -181,3 +181,51 @@
   window.addEventListener('resize', req);
   update();
 })();
+
+/* 学ぶこと：スクロールに合わせて、シロが光の流れに沿って進む。札の後ろを通るところは見えなくする */
+(function () {
+  var rider = document.querySelector('.rider');
+  var path = document.querySelector('.rpath path');
+  if (!rider || !path || !path.getTotalLength) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;   // 動きを減らす設定では、元の位置に立ったまま
+  var sec = rider.parentElement, L = path.getTotalLength();
+  var cards = [[30, 560, 482, 786], [30, 900, 482, 1126], [30, 1240, 482, 1466]];
+  function isBehind(pt) { return cards.some(function (c) { return pt.x > c[0] - 30 && pt.x < c[2] + 10 && pt.y > c[1] - 10 && pt.y < c[3] + 30; }); }
+  // 道のうち、札にかくれない区間だけを使う（かくれる所は飛ばして、ふっと消えて次の区間に出る）
+  var segs = [], cur = null, step = 4;
+  for (var d = 0; d <= L; d += step) {
+    var hid = isBehind(path.getPointAtLength(d));
+    if (!hid && !cur) { cur = [d, d]; segs.push(cur); }
+    if (!hid && cur) cur[1] = d;
+    if (hid) cur = null;
+  }
+  var total = segs.reduce(function (a, g) { return a + (g[1] - g[0]); }, 0);
+  var lastX = null, ticking = false;
+  rider.classList.add('bob');
+  function update() {
+    ticking = false;
+    var r = sec.getBoundingClientRect(), vh = window.innerHeight;
+    var p = (vh * 0.75 - (r.top + r.height * 0.35)) / (r.height * 0.4);
+    p = Math.max(0, Math.min(1, p));
+    var want = p * total, d = segs[0][0], fade = false;
+    for (var k = 0; k < segs.length; k++) {
+      var len = segs[k][1] - segs[k][0];
+      if (want <= len || k === segs.length - 1) {
+        d = segs[k][0] + Math.min(want, len);
+        fade = (k > 0 && want < 14) || (k < segs.length - 1 && len - want < 14);
+        break;
+      }
+      want -= len;
+    }
+    var pt = path.getPointAtLength(d);
+    rider.style.left = (pt.x / 1024 * 100) + '%';
+    rider.style.top = (pt.y / 1792 * 100) + '%';
+    rider.classList.toggle('hide', fade);
+    if (lastX !== null && Math.abs(pt.x - lastX) > 0.5) rider.classList.toggle('flip', pt.x < lastX);
+    lastX = pt.x;
+  }
+  function req() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
+  window.addEventListener('scroll', req, { passive: true });
+  window.addEventListener('resize', req);
+  update();
+})();
